@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hwkdo\IntranetAppTippspiel\Commands;
 
+use Hwkdo\IntranetAppTippspiel\Events\TippspielDataChanged;
 use Hwkdo\IntranetAppTippspiel\Models\Season;
 use Hwkdo\IntranetAppTippspiel\Services\MatchdayNewsService;
 use Hwkdo\IntranetAppTippspiel\Services\TipEvaluationService;
@@ -44,6 +45,8 @@ class EvaluateTipsCommand extends Command
             $this->warn('DRY-RUN: Es werden keine Punkte gespeichert.');
         }
 
+        $evaluated = false;
+
         foreach ($seasons as $season) {
             $mode = $reevaluate ? 'Neuauswertung' : 'Auswertung';
             $this->info("{$mode} für Saison: {$season->name} (Exakt={$season->points_exact_result}, Diff={$season->points_correct_difference}, Tendenz={$season->points_correct_tendency})");
@@ -73,10 +76,15 @@ class EvaluateTipsCommand extends Command
 
                 if (! $dryRun) {
                     $newsService->autoGenerateForCompletedMatchdays($season);
+                    $evaluated = true;
                 }
             } catch (\Throwable $e) {
                 $this->error("  Fehler: {$e->getMessage()}");
             }
+        }
+
+        if ($evaluated) {
+            TippspielDataChanged::dispatch();
         }
 
         return self::SUCCESS;

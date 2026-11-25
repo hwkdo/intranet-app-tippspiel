@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Hwkdo\IntranetAppTippspiel\Commands;
 
+use Hwkdo\IntranetAppTippspiel\Events\TippspielDataChanged;
 use Hwkdo\IntranetAppTippspiel\Models\Season;
 use Hwkdo\IntranetAppTippspiel\Services\FootballDataSyncService;
 use Illuminate\Console\Command;
@@ -20,6 +21,8 @@ class SyncMatchesCommand extends Command
     {
         $seasonId = $this->argument('season');
         $full = $this->option('full');
+
+        $synced = false;
 
         if ($seasonId !== null) {
             $seasons = Season::where('id', $seasonId)->get();
@@ -44,9 +47,15 @@ class SyncMatchesCommand extends Command
                     $count = $syncService->syncCurrentMatchday($season);
                     $this->info("  → {$count} Spiele des aktuellen Spieltages synchronisiert.");
                 }
+
+                $synced = true;
             } catch (\Throwable $e) {
                 $this->error("  Fehler beim Sync: {$e->getMessage()}");
             }
+        }
+
+        if ($synced) {
+            TippspielDataChanged::dispatch();
         }
 
         return self::SUCCESS;

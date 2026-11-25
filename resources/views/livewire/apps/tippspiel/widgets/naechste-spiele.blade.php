@@ -5,6 +5,24 @@ use Hwkdo\IntranetAppTippspiel\Models\TippspielMatch;
 use Livewire\Component;
 
 new class extends Component {
+    /**
+     * @return array<string, string>
+     */
+    public function getListeners(): array
+    {
+        $user = auth()->user();
+
+        if ($user === null || ! $user->can('see-app-tippspiel')) {
+            return [];
+        }
+
+        return [
+            'echo-private:tippspiel-channel,.tippspiel.changed' => 'refreshFromBroadcast',
+        ];
+    }
+
+    public function refreshFromBroadcast(): void {}
+
     public function with(): array
     {
         $season = Season::active()->first();
